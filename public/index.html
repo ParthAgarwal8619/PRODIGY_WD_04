@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ChatWave – Real-Time Chat</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/css/style.css"/>
+</head>
+<body data-theme="dark">
+
+<!-- ======= JOIN SCREEN ======= -->
+<div id="joinScreen" class="join-screen">
+  <div class="join-bg">
+    <div class="orb o1"></div>
+    <div class="orb o2"></div>
+    <div class="orb o3"></div>
+  </div>
+  <div class="join-card">
+    <div class="join-logo">
+      <div class="logo-wave">💬</div>
+      <h1>Chat<span>Wave</span></h1>
+      <p>Real-time messaging — instant, seamless, free</p>
+    </div>
+    <div class="join-form">
+      <div class="jf-field">
+        <label>Choose a username</label>
+        <input type="text" id="usernameInput" placeholder="e.g. Rahul123" maxlength="24" autofocus/>
+        <div class="char-count"><span id="charCount">0</span>/24</div>
+      </div>
+      <div class="jf-field">
+        <label>Pick an avatar color</label>
+        <div class="color-picker" id="colorPicker">
+          <div class="cp-dot active" data-color="#6366f1" style="background:#6366f1"></div>
+          <div class="cp-dot" data-color="#ec4899" style="background:#ec4899"></div>
+          <div class="cp-dot" data-color="#10b981" style="background:#10b981"></div>
+          <div class="cp-dot" data-color="#f59e0b" style="background:#f59e0b"></div>
+          <div class="cp-dot" data-color="#3b82f6" style="background:#3b82f6"></div>
+          <div class="cp-dot" data-color="#8b5cf6" style="background:#8b5cf6"></div>
+          <div class="cp-dot" data-color="#ef4444" style="background:#ef4444"></div>
+          <div class="cp-dot" data-color="#14b8a6" style="background:#14b8a6"></div>
+        </div>
+      </div>
+      <div class="join-error" id="joinError"></div>
+      <button class="btn-join" id="joinBtn" onclick="joinChat()">
+        Join ChatWave →
+      </button>
+    </div>
+    <div class="join-features">
+      <span>🔒 No account needed</span>
+      <span>⚡ WebSocket powered</span>
+      <span>💾 Chat history</span>
+    </div>
+  </div>
+</div>
+
+<!-- ======= MAIN APP ======= -->
+<div id="mainApp" class="chat-app" style="display:none">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+
+    <!-- Logo -->
+    <div class="sb-logo">
+      <span>💬</span> ChatWave
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+    </div>
+
+    <!-- Me -->
+    <div class="sb-me" id="sbMe"></div>
+
+    <!-- Rooms -->
+    <div class="sb-section">
+      <div class="sb-section-header">
+        <span>ROOMS</span>
+        <button class="sb-add-btn" onclick="openCreateRoom()" title="Create room">+</button>
+      </div>
+      <div class="room-list" id="roomList"></div>
+    </div>
+
+    <!-- DMs -->
+    <div class="sb-section">
+      <div class="sb-section-header">
+        <span>DIRECT MESSAGES</span>
+      </div>
+      <div class="dm-list" id="dmList"></div>
+    </div>
+
+    <!-- Online users -->
+    <div class="sb-section">
+      <div class="sb-section-header">
+        <span>ONLINE — <span id="onlineCount">0</span></span>
+      </div>
+      <div class="user-list" id="userList"></div>
+    </div>
+
+  </aside>
+
+  <!-- CHAT AREA -->
+  <main class="chat-main">
+
+    <!-- Chat Header -->
+    <div class="chat-header">
+      <div class="ch-left">
+        <button class="sidebar-toggle-btn" onclick="toggleSidebar()">☰</button>
+        <div class="ch-icon" id="chIcon">#</div>
+        <div>
+          <div class="ch-title" id="chTitle">general</div>
+          <div class="ch-sub"   id="chSub">General chat for everyone</div>
+        </div>
+      </div>
+      <div class="ch-right">
+        <button class="ch-btn" onclick="toggleSearch()" title="Search messages">🔍</button>
+        <button class="ch-btn" onclick="toggleMemberList()" title="Members">👥</button>
+        <div class="conn-status" id="connStatus">
+          <span class="conn-dot"></span> Connected
+        </div>
+      </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="search-bar" id="searchBar" style="display:none">
+      <input type="text" id="searchInput" placeholder="Search messages…" oninput="searchMessages()"/>
+      <button onclick="toggleSearch()">✕</button>
+    </div>
+
+    <!-- Messages -->
+    <div class="messages-wrap" id="messagesWrap">
+      <div class="messages-list" id="messagesList"></div>
+      <div class="typing-indicator" id="typingIndicator"></div>
+    </div>
+
+    <!-- Input Area -->
+    <div class="input-area">
+      <div class="input-toolbar">
+        <button class="tool-btn" onclick="document.getElementById('fileInput').click()" title="Attach file">📎</button>
+        <button class="tool-btn emoji-btn" onclick="toggleEmojiPicker()" title="Emoji">😊</button>
+        <button class="tool-btn" onclick="insertMarkdown('**')" title="Bold">𝐁</button>
+        <button class="tool-btn" onclick="insertMarkdown('_')" title="Italic">𝐼</button>
+        <button class="tool-btn" onclick="insertMarkdown('`')" title="Code">&lt;/&gt;</button>
+      </div>
+      <div class="input-row">
+        <div class="input-box">
+          <textarea id="msgInput" placeholder="Message #general…" rows="1"
+            onkeydown="handleKey(event)" oninput="handleInput()"></textarea>
+        </div>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+          <span>➤</span>
+        </button>
+      </div>
+      <input type="file" id="fileInput" style="display:none" accept="image/*,video/*,.pdf,.doc,.docx,.txt" onchange="handleFileUpload(event)"/>
+    </div>
+
+    <!-- Emoji Picker -->
+    <div class="emoji-picker" id="emojiPicker" style="display:none">
+      <div class="ep-grid" id="epGrid"></div>
+    </div>
+
+  </main>
+
+  <!-- MEMBER PANEL -->
+  <aside class="member-panel" id="memberPanel" style="display:none">
+    <div class="mp-header">
+      <h3>Members</h3>
+      <button onclick="toggleMemberList()">✕</button>
+    </div>
+    <div id="memberList"></div>
+  </aside>
+
+</div>
+
+<!-- CREATE ROOM MODAL -->
+<div class="modal-overlay" id="createRoomModal" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Create Room</h3>
+      <button onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="mf-field">
+        <label>Room Name</label>
+        <input type="text" id="newRoomName" placeholder="e.g. design-talk" maxlength="20"/>
+        <small>Lowercase letters, numbers, hyphens only</small>
+      </div>
+      <div class="mf-field">
+        <label>Description</label>
+        <input type="text" id="newRoomDesc" placeholder="What's this room about?" maxlength="80"/>
+      </div>
+      <div class="modal-error" id="roomError"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="createRoom()">Create Room</button>
+    </div>
+  </div>
+</div>
+
+<!-- USER PROFILE MODAL -->
+<div class="modal-overlay" id="userProfileModal" style="display:none">
+  <div class="modal small">
+    <div class="modal-header">
+      <h3>User Profile</h3>
+      <button onclick="document.getElementById('userProfileModal').style.display='none'">✕</button>
+    </div>
+    <div id="userProfileContent"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toastWrap"></div>
+
+<!-- IMAGE LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="this.style.display='none'" style="display:none">
+  <img id="lightboxImg" src="" alt=""/>
+</div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>
